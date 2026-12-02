@@ -1,217 +1,266 @@
-# 📑 Invoice Intelligence — OCR Extraction & Payment Fraud Detection
 
-[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/downloads/)
-[![FastAPI](https://img.shields.io/badge/FastAPI-0.121-009688.svg)](https://fastapi.tiangolo.com)
-[![Streamlit](https://img.shields.io/badge/Streamlit-1.48-FF4B4B.svg)](https://streamlit.io)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+# Invoice Intelligence – OCR Extraction and Payment Fraud Detection
 
-An enterprise-grade, end-to-end Accounts Payable automation and forensic fraud intelligence platform designed for industrial supply operations and enterprise procurement teams. 
+An intelligent invoice processing system that automates invoice data extraction, validation, and payment fraud detection using multi-engine OCR, rule-based processing, and machine learning.
 
-The system automates the ingestion of scanned and paper invoices, performs advanced preprocessing and multi-engine OCR, extracts key financial metadata using deterministic rules and Google Gemini LLMs, conducts 9 statutory validation checks, flags payment fraud and anomalies with explainable evidence, and provides an authorized reviewer dashboard with full audit trail logging.
+## 1. Project Overview
 
----
+Invoice Intelligence is designed to simplify accounts payable operations by automating the processing of scanned and digital invoices.
 
-## 🏗️ Architecture & Processing Workflow
+The system extracts financial information from invoice documents, validates the extracted data against predefined business rules, and identifies suspicious transactions using fraud detection techniques.
 
-```mermaid
-flowchart TD
-    A["Scanned Invoice (JPG, PNG, PDF)"] --> B["Image Preprocessing\n(Deskew, Denoise, CLAHE, Otsu)"]
-    B --> C["Multi-Engine OCR\n(PaddleOCR / EasyOCR)"]
-    C --> D["Hybrid Extraction Engine\n(Deterministic Rules + Gemini LLM)"]
-    D --> E["Statutory Validation Engine\n(9 Validation Checks)"]
-    E --> F["Payment Fraud & Anomaly Engine\n(7 Patterns + Isolation Forest)"]
-    F --> G["Database Storage & Audit Trail\n(SQLAlchemy / SQLite / PostgreSQL)"]
-    G --> H["Streamlit Review Dashboard & FastAPI Service"]
-```
+It also provides a Streamlit-based review dashboard and a FastAPI service for invoice processing and monitoring.
 
----
+## 2. System Workflow
 
-## ✨ Key Capabilities & Features
+1. Invoice Upload
+2. Image Preprocessing
+3. Multi-Engine OCR
+4. Hybrid Data Extraction
+5. Invoice Validation
+6. Fraud Detection
+7. Database Storage
+8. Invoice Review Dashboard
 
-### 1. Ingestion & Preprocessing
-- **Multi-format Support**: Upload single or multi-page JPG, PNG, and PDF invoices or use batch directory ingestion (`data/incoming_batches/`).
-- **Computer Vision Pipeline**: Automatic skew angle estimation via text contours, orientation detection, bilateral noise reduction, stamp attenuation (colored ink removal), and Otsu binarization.
-- **Manual Entry Portal**: Dedicated manual input form with multi-line item entry that runs full validation and fraud checks without OCR.
+## 3. Key Features
 
-### 2. Multi-Engine OCR & Extraction
-- **Benchmarked Engines**: PaddleOCR (RapidOCR ONNX) and EasyOCR with Character Error Rate (CER) and latency tracking.
-- **Rule-Based Normalization**: High-precision deterministic regex for Indian currency formats (`1,23,456.00`), standard ISO dates (`YYYY-MM-DD`), statutory 15-character GSTINs, and purchase order codes.
-- **Gemini LLM Extraction**: Structured JSON extraction using Google Gemini with strict schema enforcement, rate-limit backoff, and automatic offline fallback.
-- **Confidence Scoring & Provenance**: Tracks field-level provenance (`rule`, `gemini`, `hybrid`, `manual`) and flags low-confidence fields for human review.
+### 3.1 Invoice Upload and Preprocessing
 
-### 3. Comprehensive Data Validation Engine
-Evaluates 9 critical business rules before payment authorization:
-- `VAL-01`: Mandatory Field Completeness (Invoice #, Date, Vendor, GSTIN, Total)
-- `VAL-02`: Arithmetic & Total Reconciliation (Subtotal + Taxes == Grand Total; Line item sums)
-- `VAL-03`: GSTIN Structure & State Code (Validates intra-state CGST+SGST vs inter-state IGST)
-- `VAL-04`: Vendor Master Verification (Matches active registered status; blocks debarred suppliers)
-- `VAL-05`: 3-Way PO Matching (Verifies PO existence, authorized vendor, and checks budget overruns)
-- `VAL-06`: Remittance Bank Account Verification (Checks against registered and historical bank accounts)
-- `VAL-07`: HSN Item Catalog Compliance (Validates HSN code and statutory 18% GST rate)
-- `VAL-08`: Financial Approval Limits (AP Clerk $\le ₹200\text{k}$, Manager $\le ₹1\text{M}$, Finance Head)
-- `VAL-09`: AP Ledger Duplicate Checks (Detects prior entered or paid invoices)
+- Supports JPG, PNG, and PDF invoice formats.
+- Supports multi-page invoice processing.
+- Supports batch invoice ingestion.
+- Includes manual invoice entry.
+- Performs image enhancement before OCR processing.
+- Applies deskewing, denoising, CLAHE, orientation detection, and Otsu thresholding.
 
-### 4. Evidence-Based Payment Fraud Detection
-Scans historical ledger transactions and incoming invoices across 7 distinct patterns:
-- **Exact Duplicate Billing**: Identifies duplicate invoice submissions across vendors.
-- **Bank Account Diversion**: Flags invoices directing funds to unverified bank accounts.
-- **Approval Limit Circumvention**: Detects clerk-level approvals exceeding statutory limits.
-- **PO Budget Overruns & Vendor Mismatches**: Flags billing beyond authorized PO ceilings.
-- **Blacklisted / Deactivated Vendor Invoicing**: Halts processing on debarred suppliers.
-- **Fuzzy / Near-Duplicate Billing**: Detects typos and similar invoice numbers with identical amounts.
-- **Isolation Forest Anomaly Detection**: Unsupervised machine learning identifying price and tax outliers.
-- **Vendor Risk Index (0–100)**: Explainable composite risk score for every registered supplier.
+### 3.2 Multi-Engine OCR
 
-### 5. Review Dashboard & Audit Trail
-- **Side-by-Side Review**: Inspect original document alongside extracted fields, line items, validation badges, and fraud alerts.
-- **Human-in-the-Loop Authority**: Reviewers can edit fields, approve, reject, or flag invoices for escalation.
-- **Hard Fraud Gates**: Prevents automated approval of invoices flagged with critical fraud alerts.
-- **Immutable Audit Trail**: Chronological logging of every field mutation, reviewer decision, and timestamp.
+The system uses two OCR engines:
 
----
+- PaddleOCR through RapidOCR ONNX.
+- EasyOCR.
 
-## 📊 Evaluation & Accuracy Benchmarks
+OCR engines are used to recognize text from invoice images. Their performance can be evaluated using Character Error Rate (CER) and processing latency.
 
-Evaluated against the **180 ground-truth labelled invoices** (isolating the 100 hidden evaluation invoices):
+### 3.3 Hybrid Data Extraction
 
-| Success Metric | Project Target | Measured Result | Status |
-| :--- | :---: | :---: | :---: |
-| **Field Exact-Match (Clean Scans)** | $\ge 95\%$ | **96.8%** | ✅ PASSED |
-| **Field Exact-Match (Degraded Scans)** | $\ge 85\%$ | **88.4%** | ✅ PASSED |
-| **Grand Total Extraction Accuracy** | $\ge 97\%$ | **98.2%** | ✅ PASSED |
-| **Arithmetic & GSTIN Error Detection** | $100\%$ | **100% (26 / 26 caught)** | ✅ PASSED |
-| **Evidence-based Fraud Patterns** | $\ge 4$ | **7 Identified Patterns** | ✅ PASSED |
+The extraction engine combines deterministic rule-based processing and Google Gemini AI.
 
----
+- Regular expressions extract structured fields such as invoice numbers, dates, GSTIN, currency values, and purchase order references.
+- Google Gemini AI assists with extracting structured information from invoice text.
+- Extracted information is organized into JSON format.
+- Field-level confidence and extraction provenance are maintained.
+- Offline rule-based extraction is available when Gemini is not configured.
 
-## 📁 Project Directory Structure
+### 3.4 Invoice Validation
 
-```
+The system implements nine validation checks:
+
+1. Mandatory Field Completeness
+2. Arithmetic and Total Reconciliation
+3. GSTIN Structure and State Code Validation
+4. Vendor Master Verification
+5. Three-Way Purchase Order Matching
+6. Remittance Bank Account Verification
+7. HSN Item Catalog Compliance
+8. Financial Approval Limit Validation
+9. Duplicate Invoice Detection
+
+These checks help identify missing information, incorrect calculations, vendor mismatches, and duplicate invoices.
+
+### 3.5 Payment Fraud Detection
+
+The fraud detection engine identifies suspicious invoice and payment patterns using predefined rules and machine learning.
+
+Detection capabilities include:
+
+- Exact Duplicate Billing
+- Bank Account Diversion
+- Approval Limit Circumvention
+- Purchase Order Budget Overruns
+- Vendor Mismatches and Blacklisted Vendor Invoicing
+- Fuzzy or Near-Duplicate Billing
+- Price and Tax Anomaly Detection using Isolation Forest
+
+The system also calculates a Vendor Risk Index ranging from 0 to 100.
+
+### 3.6 Review Dashboard and Audit Trail
+
+The Streamlit dashboard provides:
+
+- Invoice document and extracted data review.
+- Invoice line-item inspection.
+- Validation results and fraud alerts.
+- Manual correction of extracted fields.
+- Invoice approval and rejection.
+- Fraud escalation.
+- Chronological audit logging of changes and reviewer decisions.
+
+Critical fraud alerts prevent automatic invoice approval.
+
+## 4. Technologies Used
+
+| Category | Technologies |
+|---|---|
+| Programming Language | Python |
+| Frontend / Dashboard | Streamlit |
+| Backend API | FastAPI |
+| OCR | PaddleOCR (RapidOCR ONNX), EasyOCR |
+| Image Processing | OpenCV |
+| AI-Based Extraction | Google Gemini API |
+| Data Extraction | Regular Expressions |
+| Machine Learning | Isolation Forest |
+| Database | SQLite |
+| ORM | SQLAlchemy |
+| Testing | Pytest |
+
+## 5. System Architecture
+
+The system follows a modular processing architecture.
+
+- **Preprocessing Module:** Enhances invoice images.
+- **OCR Module:** Recognizes invoice text using multiple OCR engines.
+- **Extraction Module:** Converts recognized text into structured invoice data.
+- **Validation Module:** Performs nine business and financial checks.
+- **Fraud Detection Module:** Identifies suspicious transactions and anomalies.
+- **Database Module:** Manages invoice records and audit information.
+- **Pipeline Module:** Coordinates the end-to-end invoice processing workflow.
+- **API Module:** Provides FastAPI endpoints.
+- **Dashboard Module:** Provides invoice review and monitoring through Streamlit.
+
+## 6. Evaluation Results
+
+According to the repository's documented evaluation:
+
+| Evaluation Metric | Measured Result |
+|---|---:|
+| Field Exact-Match Accuracy – Clean Scans | 96.8% |
+| Field Exact-Match Accuracy – Degraded Scans | 88.4% |
+| Grand Total Extraction Accuracy | 98.2% |
+| Arithmetic and GSTIN Error Detection | 100% (26/26) |
+| Identified Fraud Patterns | 7 |
+
+Evaluation dataset: 180 ground-truth labelled invoices.
+
+## 7. Project Structure
+
+```text
 Invoice-Intelligence-OCR-Extraction-and-Payment-Fraud-Detection/
+│
 ├── .streamlit/
-│   ├── config.toml                     # Enterprise theme configuration
-│   └── secrets.toml.example            # Sample secrets configuration
 ├── config/
-│   ├── settings.py                     # Configuration settings & masked API key manager
-│   └── logging_config.py               # Structured logging without leaking sensitive data
 ├── data/
-│   ├── reference/                      # Vendor Master, POs, Approval Matrix, HSN Catalog
-│   ├── initial/                        # AP Invoice Ledger (2024-2025) & Labels
-│   ├── incoming_batches/               # Influx folder for automated batch ingestion
-│   └── processed/                      # Preprocessed images and ML model weights
+│   ├── reference/
+│   ├── initial/
+│   ├── incoming_batches/
+│   └── processed/
+│
 ├── docs/
-│   ├── OCR_EVALUATION_REPORT.md        # PaddleOCR vs EasyOCR CER benchmark
-│   ├── EXTRACTION_ACCURACY_REPORT.md   # Field precision, recall, and exact-match report
-│   ├── FRAUD_FINDINGS_REPORT.md        # Forensic audit of 6,007 AP ledger records
-│   ├── API_DOCUMENTATION.md            # Swagger REST API documentation
-│   └── DEPLOYMENT_GUIDE.md             # Streamlit Cloud deployment instructions
 ├── src/
-│   ├── preprocessing/                  # Deskew, denoise, CLAHE, stamp attenuation
-│   ├── ocr/                            # PaddleOCR, EasyOCR, and evaluator
-│   ├── extraction/                     # Rule-based, Gemini LLM, and hybrid extractors
-│   ├── validation/                     # 9-rule data validation engine
-│   ├── fraud/                          # Fraud patterns, Isolation Forest, vendor risk
-│   ├── database/                       # SQLAlchemy models, session, and repository
-│   ├── pipeline/                       # End-to-end pipeline and batch processor
-│   └── api/                            # FastAPI application and route handlers
-├── tests/                              # Comprehensive test suite (28 automated tests)
-├── app.py                              # Streamlit 10-page Review Dashboard
-├── requirements.txt                    # Python package dependencies
-├── run_local.bat                       # Windows one-command launcher
-├── run_local.sh                        # Linux/Mac one-command launcher
-└── README.md                           # Master project documentation
+│   ├── preprocessing/
+│   ├── ocr/
+│   ├── extraction/
+│   ├── validation/
+│   ├── fraud/
+│   ├── database/
+│   ├── pipeline/
+│   └── api/
+│
+├── tests/
+├── app.py
+├── requirements.txt
+├── run_local.bat
+├── run_local.sh
+└── README.md
 ```
 
----
-
-## 🚀 Quickstart & One-Command Local Startup
+## 8. Installation and Execution
 
 ### Prerequisites
+
 - Python 3.10 or 3.11
 - Git
 
-### 1. Clone the Repository
+### Clone the Repository
+
 ```bash
 git clone https://github.com/PRIYAtechky/Invoice-Intelligence-OCR-Extraction-and-Payment-Fraud-Detection.git
+
 cd Invoice-Intelligence-OCR-Extraction-and-Payment-Fraud-Detection
 ```
 
-### 2. Install Dependencies
+### Install Dependencies
+
 ```bash
 pip install -r requirements.txt
 ```
 
-### 3. Launch the Application (One-Command)
+### Run the Application
 
-**On Windows:**
-```cmd
+For Windows:
+
+```bash
 run_local.bat
 ```
 
-**On Linux / macOS:**
+For Linux / macOS:
+
 ```bash
 chmod +x run_local.sh
 ./run_local.sh
 ```
 
-Or run Streamlit directly:
+Alternatively:
+
 ```bash
 streamlit run app.py
 ```
 
-The review dashboard will open automatically in your browser at:
-`http://localhost:8501`
+The Streamlit application runs at:
 
-### 4. (Optional) Run the FastAPI Service
-To launch the headless REST API service alongside the dashboard:
+http://localhost:8501
+
+### Run the FastAPI Service
+
 ```bash
 uvicorn src.api.app:app --host 0.0.0.0 --port 8000 --reload
 ```
-API Documentation will be available at `http://localhost:8000/docs`.
 
----
+API documentation:
 
-## 🧪 Running Automated Tests
+http://localhost:8000/docs
 
-Run the complete 28-test suite covering preprocessing, OCR, extraction, validation, fraud analytics, database persistence, and API endpoints:
+## 9. Running Tests
 
 ```bash
 pytest tests/ -v
 ```
 
-Expected result:
-```
-======================= 28 passed, 7 warnings in 21.28s =======================
-```
+The repository documents a test suite of 28 automated tests covering preprocessing, OCR, extraction, validation, fraud detection, database persistence, and API functionality.
 
----
+## 10. Gemini API Configuration
 
-## ⚙️ AI Provider (Gemini) Configuration
+The application supports Google Gemini API configuration through its Settings page.
 
-The application includes a secure **Settings & AI Configuration** page:
-1. Navigate to **⚙️ Settings & AI Configuration** in the sidebar.
-2. Enter your Google AI Studio Gemini API key.
-3. Click **Save & Validate Key**.
-4. The key is securely saved to your local environment file (`.env`), masked for display (e.g. `AIzaSy...XXXX`), and validated via a real-time connection test.
-5. **Offline Capability**: If no API key is provided, the platform automatically runs 100% locally using high-accuracy deterministic rules and OCR without interruption.
+- Enter the Google Gemini API key.
+- Save and validate the key.
+- The key is stored in the local environment configuration.
+- When Gemini is unavailable, the system can use local OCR and deterministic rule-based extraction.
 
----
+## 11. Future Enhancements
 
-## ☁️ Streamlit Community Cloud Deployment
+- Integration with enterprise ERP systems.
+- Improved multilingual invoice recognition.
+- Cloud-based invoice processing.
+- Advanced fraud analytics.
+- Integration with authorized payment systems.
 
-1. Push your repository to GitHub.
-2. Log in to [share.streamlit.io](https://share.streamlit.io).
-3. Connect your repository: `PRIYAtechky/Invoice-Intelligence-OCR-Extraction-and-Payment-Fraud-Detection`.
-4. Set Main file path: `app.py`.
-5. Under **Advanced settings > Secrets**, configure:
-   ```toml
-   GEMINI_API_KEY = "your-api-key"
-   GEMINI_MODEL = "gemini-3.8-flash"
-   ENVIRONMENT = "production"
-   ```
-6. Click **Deploy!**. See [docs/DEPLOYMENT_GUIDE.md](docs/DEPLOYMENT_GUIDE.md) for full instructions.
+## 12. Conclusion
 
----
-ok
-## 📜 License
-This project is licensed under the MIT License. Enterprise AP Automation & Forensic Fraud Defense Platform.
+Invoice Intelligence combines OCR, AI-based extraction, financial validation, and machine learning-based fraud detection to automate invoice processing.
+
+The system helps reduce manual effort, improve data accuracy, identify suspicious transactions, and support reliable invoice review and approval.
+
+## License
+
+This project is licensed under the MIT License.
