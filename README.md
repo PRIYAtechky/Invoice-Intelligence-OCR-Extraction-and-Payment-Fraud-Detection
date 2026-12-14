@@ -3,7 +3,7 @@
 
 An intelligent invoice processing system that automates invoice data extraction, validation, and payment fraud detection using multi-engine OCR, rule-based processing, and machine learning.
 
-<img src="https://i.pinimg.com/originals/fc/71/63/fc71635c7f1b09ed30413f59bb749582.gif](https://cdn.dribbble.com/userupload/23163669/file/original-33613fcd16243932816ae19cd4d8501d.gif" width="60%" height="10%">
+<img src="https://cdn.dribbble.com/userupload/23163669/file/original-33613fcd16243932816ae19cd4d8501d.gif" width="60%" height="10%">
 
 ## Project Overview
 
